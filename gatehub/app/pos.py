@@ -22,48 +22,6 @@ PAYMENT_METHODS = {"CASH", "TRANSFER", "CARD", "COMP"}
 class HiEventsClient(Protocol):
     def list_events(self) -> list[dict[str, Any]]: ...
 
-    def public_config(self) -> dict[str, Any]:
-        return {
-            "venue_name": self.venue_name,
-            "terminal_id": self.terminal_id,
-            "terminal_name": self.terminal_name,
-            "currency": self.currency,
-            "local_tickets": self.local_tickets,
-            "default_event_id": self.default_event_id,
-            "printer_configured": bool(self.printer_host),
-        }
-
-    def list_events(self) -> list[dict[str, Any]]:
-        if self.local_tickets:
-            return [
-                {
-                    "id": self.default_event_id or 1,
-                    "title": "Bán vé tại quầy",
-                    "status": "LIVE",
-                    "lifecycle_status": "ONGOING",
-                    "start_date": None,
-                    "currency": self.currency,
-                }
-            ]
-        if self.hi_events is None:
-            raise RuntimeError("Hi.Events POS client is not configured")
-        events = []
-        for event in self.hi_events.list_events():
-            if event.get("status") == "ARCHIVED" or event.get("lifecycle_status") == "ENDED":
-                continue
-            events.append(
-                {
-                    "id": event["id"],
-                    "title": event.get("title") or "Sự kiện chưa đặt tên",
-                    "status": event.get("status"),
-                    "lifecycle_status": event.get("lifecycle_status"),
-                    "start_date": event.get("next_occurrence_start_date") or event.get("start_date"),
-                    "currency": event.get("currency") or self.currency,
-                }
-            )
-        events.sort(key=lambda item: (item["id"] != self.default_event_id, item["start_date"] or ""))
-        return events
-
     def list_products(self, event_id: int) -> list[dict[str, Any]]: ...
 
     def create_attendee(self, event_id: int, payload: dict[str, Any]) -> dict[str, Any]: ...
@@ -92,60 +50,25 @@ class HttpHiEventsClient:
         )
         try:
             with urllib.request.urlopen(request, timeout=15) as response:
-                body = response.read().decode("utf-8")
-                return json.loads(body) if body else {}
+                body = response.read().decode("utf-8", errors="replace")
+                if not body:
+                    return {}
+                try:
+                    return json.loads(body)
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError(
+                        "Hi.Events API did not return JSON; check HI_EVENTS_API_URL ends with /api"
+                    ) from exc
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")
             raise RuntimeError(f"Hi.Events returned HTTP {exc.code}: {body[:300]}") from exc
-        except urllib.error.URLError as exc:
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise RuntimeError(f"Cannot reach Hi.Events API: {exc}") from exc
 
     def list_events(self) -> list[dict[str, Any]]:
         result = self._request("GET", "/events?per_page=100")
         data = result.get("data", result) if isinstance(result, dict) else result
         return data if isinstance(data, list) else []
-
-    def public_config(self) -> dict[str, Any]:
-        return {
-            "venue_name": self.venue_name,
-            "terminal_id": self.terminal_id,
-            "terminal_name": self.terminal_name,
-            "currency": self.currency,
-            "local_tickets": self.local_tickets,
-            "default_event_id": self.default_event_id,
-            "printer_configured": bool(self.printer_host),
-        }
-
-    def list_events(self) -> list[dict[str, Any]]:
-        if self.local_tickets:
-            return [
-                {
-                    "id": self.default_event_id or 1,
-                    "title": "Bán vé tại quầy",
-                    "status": "LIVE",
-                    "lifecycle_status": "ONGOING",
-                    "start_date": None,
-                    "currency": self.currency,
-                }
-            ]
-        if self.hi_events is None:
-            raise RuntimeError("Hi.Events POS client is not configured")
-        events = []
-        for event in self.hi_events.list_events():
-            if event.get("status") == "ARCHIVED" or event.get("lifecycle_status") == "ENDED":
-                continue
-            events.append(
-                {
-                    "id": event["id"],
-                    "title": event.get("title") or "Sự kiện chưa đặt tên",
-                    "status": event.get("status"),
-                    "lifecycle_status": event.get("lifecycle_status"),
-                    "start_date": event.get("next_occurrence_start_date") or event.get("start_date"),
-                    "currency": event.get("currency") or self.currency,
-                }
-            )
-        events.sort(key=lambda item: (item["id"] != self.default_event_id, item["start_date"] or ""))
-        return events
 
     def list_products(self, event_id: int) -> list[dict[str, Any]]:
         result = self._request("GET", f"/events/{event_id}/products")
@@ -450,11 +373,13 @@ class PosStore:
             raise RuntimeError("Hi.Events POS client is not configured")
         events = []
         for event in self.hi_events.list_events():
+            if not isinstance(event, dict) or not event.get("id"):
+                continue
             if event.get("status") == "ARCHIVED" or event.get("lifecycle_status") == "ENDED":
                 continue
             events.append(
                 {
-                    "id": event["id"],
+                    "id": int(event["id"]),
                     "title": event.get("title") or "Sự kiện chưa đặt tên",
                     "status": event.get("status"),
                     "lifecycle_status": event.get("lifecycle_status"),
@@ -462,7 +387,12 @@ class PosStore:
                     "currency": event.get("currency") or self.currency,
                 }
             )
-        events.sort(key=lambda item: (item["id"] != self.default_event_id, item["start_date"] or ""))
+        events.sort(
+            key=lambda item: (
+                item["id"] != self.default_event_id,
+                str(item["start_date"] or ""),
+            )
+        )
         return events
 
     def list_products(self, event_id: int) -> list[dict[str, Any]]:

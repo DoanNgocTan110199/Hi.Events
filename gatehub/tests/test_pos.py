@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import io
+import json
 import unittest
+from unittest.mock import patch
 
 from app.core import GateHubStore
-from app.pos import PosStore
+from app.pos import HttpHiEventsClient, PosStore
 from app.receipt import escpos_receipt
 
 
@@ -147,3 +150,37 @@ class PosStoreTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HttpHiEventsClientTest(unittest.TestCase):
+    def test_list_events_uses_http_client_not_pos_store(self) -> None:
+        payload = {"data": [{"id": 2, "title": "Test event"}]}
+
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        with patch(
+            "app.pos.urllib.request.urlopen",
+            return_value=Response(json.dumps(payload).encode()),
+        ):
+            events = HttpHiEventsClient("http://all-in-one/api", "test-key").list_events()
+        self.assertEqual([{"id": 2, "title": "Test event"}], events)
+
+    def test_non_json_response_is_actionable_runtime_error(self) -> None:
+        class Response(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        with patch(
+            "app.pos.urllib.request.urlopen",
+            return_value=Response(b"<html>not json</html>"),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "did not return JSON"):
+                HttpHiEventsClient("http://all-in-one", "test-key").list_events()
