@@ -12,6 +12,8 @@ services:
       - VITE_API_URL_SERVER=${VITE_API_URL_SERVER}
       - VITE_STRIPE_PUBLISHABLE_KEY=${VITE_STRIPE_PUBLISHABLE_KEY}
       - VITE_APP_NAME=${VITE_APP_NAME}
+      - VITE_APP_PRIMARY_COLOR=${VITE_APP_PRIMARY_COLOR:-#284AE1}
+      - VITE_APP_SECONDARY_COLOR=${VITE_APP_SECONDARY_COLOR:-#FFB640}
       - VITE_COOKIE_CONSENT_ENABLED=${VITE_COOKIE_CONSENT_ENABLED:-}
       - VITE_TURNSTILE_SITE_KEY=${VITE_TURNSTILE_SITE_KEY:-}
       - VITE_COOKIE_CONSENT_DOMAIN=${VITE_COOKIE_CONSENT_DOMAIN:-}
@@ -83,12 +85,42 @@ services:
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - WEBHOOK_QUEUE_NAME=webhook-queue
+      - APP_ALLOWED_INTERNAL_WEBHOOK_HOSTS=${APP_ALLOWED_INTERNAL_WEBHOOK_HOSTS:-}
 
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  gatehub:
+    profiles: ["gatehub"]
+    build:
+      context: ./../../gatehub
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8092:8092"
+    environment:
+      - GATEHUB_DATABASE_PATH=/data/gatehub.sqlite3
+      - GATEHUB_API_KEY=${GATEHUB_API_KEY:-}
+      - GATEHUB_CREDENTIAL_PEPPER=${GATEHUB_CREDENTIAL_PEPPER:-}
+      - HI_EVENTS_WEBHOOK_SECRET=${HI_EVENTS_WEBHOOK_SECRET:-}
+      - HI_EVENTS_API_URL=${HI_EVENTS_API_URL:-http://all-in-one/api}
+      - HI_EVENTS_CHECK_IN_LIST_SHORT_ID=${HI_EVENTS_CHECK_IN_LIST_SHORT_ID:-}
+      - HI_EVENTS_API_KEY=${HI_EVENTS_API_KEY:-}
+      - POS_LOCAL_TICKETS=${POS_LOCAL_TICKETS:-false}
+      - POS_VENUE_NAME=${POS_VENUE_NAME:-GateHub POS}
+      - POS_CURRENCY=${POS_CURRENCY:-VND}
+      - POS_PRINTER_HOST=${POS_PRINTER_HOST:-}
+      - POS_PRINTER_PORT=${POS_PRINTER_PORT:-9100}
+      - POS_TERMINAL_ID=${POS_TERMINAL_ID:-pos-01}
+      - POS_TERMINAL_NAME=${POS_TERMINAL_NAME:-Quầy thu ngân}
+      - POS_DEFAULT_EVENT_ID=${POS_DEFAULT_EVENT_ID:-}
+    volumes:
+      - gatehubdata:/data
+    depends_on:
+      - all-in-one
 
   redis:
     image: redis:7-alpine
@@ -119,3 +151,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  gatehubdata:

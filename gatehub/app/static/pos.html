@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thu ngân bán vé</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F6F3EE; color: #172033; }
+    header { background: #172033; color: #fff; padding: 15px 22px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    header h1 { margin: 0; font-size: 25px; }
+    header .sub { opacity: .86; margin-top: 3px; }
+    .operator { text-align: right; }
+    .operator strong { display: block; font-size: 17px; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 18px 0; max-width: 1500px; margin: auto; }
+    .step { background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 12px 15px; color: #667085; font-weight: 700; }
+    .step.active { border-color: #284AE1; color: #284AE1; }
+    .step.done { color: #087443; }
+    main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(370px, .75fr); gap: 18px; padding: 18px; max-width: 1500px; margin: auto; align-items: start; }
+    section { background: #fff; border-radius: 17px; padding: 19px; box-shadow: 0 1px 2px rgba(23,32,51,.05); border: 1px solid #E7E1D6; margin-bottom: 18px; }
+    h2 { margin: 0 0 6px; font-size: 21px; }
+    h3 { margin: 18px 0 8px; }
+    .hint, .muted { color: #667085; }
+    label { display: block; font-weight: 700; margin: 14px 0 7px; }
+    input, select, button { font: inherit; }
+    input, select { width: 100%; padding: 13px; border: 1px solid #E7E1D6; border-radius: 11px; background: #fff; }
+    button { border: 0; border-radius: 11px; padding: 12px 16px; background: #284AE1; color: #fff; font-weight: 750; cursor: pointer; }
+    button:hover:not(:disabled) { filter: brightness(1.06); }
+    button.secondary { background: #EEF3FF; color: #284AE1; }
+    button.success { background: #087443; }
+    button.danger { background: #fff1f0; color: #b42318; border: 1px solid #f2b8b2; }
+    button:disabled { opacity: .48; cursor: not-allowed; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+    .status-card { border-radius: 13px; padding: 14px; background: #FFFCF5; border: 1px solid #E7E1D6; }
+    .status-card.open { background: #ecfdf3; border-color: #9bd8b4; }
+    .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
+    .status-grid span { display: block; color: #667085; font-size: 13px; }
+    .status-grid strong { font-size: 18px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 13px; margin-top: 15px; }
+    .product { text-align: left; background: #FFFCF5; color: #172033; border: 2px solid #DCE6FF; min-height: 132px; padding: 17px; }
+    .product strong { display: block; font-size: 20px; line-height: 1.25; margin-bottom: 12px; }
+    .product .price { font-size: 22px; font-weight: 850; color: #284AE1; }
+    .product .tap { display: block; margin-top: 10px; color: #667085; font-weight: 650; }
+    .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 13px 0; border-bottom: 1px solid #EFE9DD; }
+    .qty { display: flex; align-items: center; gap: 9px; }
+    .qty button { width: 38px; height: 38px; padding: 0; font-size: 20px; }
+    .line-total { grid-column: 2; text-align: right; font-weight: 800; }
+    .total-row { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 4px; }
+    .total { font-size: 32px; font-weight: 900; color: #284AE1; }
+    .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .payment { background: #F6F3EE; color: #344054; border: 2px solid transparent; padding: 15px 10px; }
+    .payment.selected { background: #EEF3FF; border-color: #284AE1; color: #284AE1; }
+    .quick-cash { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .quick-cash button { background: #EEF3FF; color: #284AE1; padding: 9px 12px; }
+    .change { margin-top: 12px; padding: 13px; border-radius: 11px; background: #FFFCF5; font-size: 18px; }
+    .change strong { float: right; }
+    .sell { width: 100%; padding: 17px; font-size: 19px; margin-top: 16px; }
+    .message { min-height: 24px; font-weight: 700; }
+    .error { color: #b42318; }
+    .success-text { color: #087443; }
+    .receipt { background: #FFFCF5; border: 1px dashed #D8D0C2; border-radius: 12px; padding: 15px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sale-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #EFE9DD; }
+    .badge { border-radius: 999px; padding: 4px 9px; background: #ecfdf3; color: #087443; font-size: 13px; font-weight: 750; }
+    .badge.voided { background: #fff1f0; color: #b42318; }
+    .hidden { display: none !important; }
+    details { margin-top: 16px; color: #667085; }
+    @media (max-width: 950px) {
+      main { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr; }
+      .status-grid { grid-template-columns: 1fr; }
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt, #receipt * { visibility: visible; }
+      #receipt { position: absolute; inset: 0; border: 0; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="venueTitle">Thu ngân bán vé</h1>
+    <div class="sub" id="terminalTitle">Quầy thu ngân</div>
+  </div>
+  <div class="operator">
+    <strong id="operatorName">Chưa đăng nhập</strong>
+    <span id="shiftBadge">Chưa mở ca</span>
+  </div>
+</header>
+
+<div class="steps" id="steps">
+  <div class="step active" id="step1">1. Mở ca</div>
+  <div class="step" id="step2">2. Chọn vé</div>
+  <div class="step" id="step3">3. Thu tiền và in bill</div>
+</div>
+
+<main>
+  <div>
+    <section id="loginSection">
+      <h2>Đăng nhập thu ngân</h2>
+      <p class="hint">Nhập mã nhân viên và PIN được quản trị viên cấp.</p>
+      <div class="row">
+        <div><label for="operatorCode">Mã nhân viên</label><input id="operatorCode" autocomplete="username" placeholder="Ví dụ: nv01"></div>
+        <div><label for="operatorPin">PIN</label><input id="operatorPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Nhập PIN"></div>
+      </div>
+      <div class="actions"><button id="loginButton">Đăng nhập</button></div>
+      <p class="message error" id="loginMessage"></p>
+    </section>
+
+    <section id="shiftSection" class="hidden">
+      <h2>Bước 1: Mở ca</h2>
+      <p class="hint">Đếm tiền mặt có sẵn trong ngăn kéo rồi nhập vào đây.</p>
+      <div id="shiftStatus" class="status-card">Ca chưa mở.</div>
+      <div id="openShiftForm">
+        <label for="openingCash">Tiền đầu ca</label>
+        <input id="openingCash" type="number" min="0" step="1000" value="0" inputmode="numeric">
+        <div class="actions"><button id="openShiftButton" class="success">Mở ca bán vé</button></div>
+      </div>
+      <div id="closeShiftForm" class="hidden">
+        <label for="countedCash">Tiền mặt đếm được khi đóng ca</label>
+        <input id="countedCash" type="number" min="0" step="1000" inputmode="numeric">
+        <div class="actions"><button id="closeShiftButton" class="secondary">Đóng ca và đối soát</button></div>
+      </div>
+    </section>
+
+    <section id="ticketSection" class="hidden">
+      <h2>Bước 2: Chọn vé</h2>
+      <p class="hint">Chọn sự kiện, sau đó chạm vào loại vé khách muốn mua.</p>
+      <label for="eventSelect">Sự kiện / chương trình</label>
+      <select id="eventSelect"><option value="">Đang tải danh sách sự kiện…</option></select>
+      <div class="actions">
+        <button id="refreshEventsButton" class="secondary">Làm mới danh sách</button>
+      </div>
+      <p class="message" id="ticketMessage"></p>
+      <div id="products" class="products"></div>
+      <details id="manualDetails" class="hidden">
+        <summary>Chế độ demo: thêm vé thủ công</summary>
+        <div class="row">
+          <div><label for="manualTitle">Tên vé</label><input id="manualTitle" value="Vé vào cổng"></div>
+          <div><label for="manualPrice">Giá vé</label><input id="manualPrice" type="number" min="0" value="100000"></div>
+        </div>
+        <div class="actions"><button id="manualAddButton" class="secondary">Thêm vé demo</button></div>
+      </details>
+    </section>
+  </div>
+
+  <div>
+    <section id="cartSection" class="hidden">
+      <h2>Bước 3: Thu tiền</h2>
+      <div id="cart"></div>
+      <div class="total-row"><span>Tổng khách phải trả</span><span class="total" id="total">0 ₫</span></div>
+
+      <h3>Khách thanh toán bằng</h3>
+      <div class="payment-grid" id="paymentGrid">
+        <button class="payment selected" data-payment="CASH">Tiền mặt</button>
+        <button class="payment" data-payment="TRANSFER">Chuyển khoản</button>
+        <button class="payment" data-payment="CARD">Thẻ</button>
+        <button class="payment" data-payment="COMP">Vé mời / miễn phí</button>
+      </div>
+
+      <div id="cashBox">
+        <label for="tendered">Tiền khách đưa</label>
+        <input id="tendered" type="number" min="0" step="1000" inputmode="numeric" placeholder="Nhập số tiền khách đưa">
+        <div class="quick-cash" id="quickCash"></div>
+        <div class="change">Tiền thừa trả khách <strong id="changeDue">0 ₫</strong></div>
+      </div>
+
+      <details>
+        <summary>Thông tin khách nếu cần gửi vé qua email</summary>
+        <label for="buyerName">Tên khách</label><input id="buyerName" autocomplete="name">
+        <label for="buyerEmail">Email khách</label><input id="buyerEmail" type="email" autocomplete="email">
+      </details>
+
+      <button id="sellButton" class="sell success" disabled>Thu tiền và xuất vé</button>
+      <div class="actions"><button id="clearButton" class="secondary">Xóa giỏ</button></div>
+      <p class="message" id="message"></p>
+
+      <h3>Bill vừa bán</h3>
+      <div id="receipt" class="receipt">Chưa có giao dịch.</div>
+      <div class="actions">
+        <button id="printBrowserButton" class="secondary" disabled>In bill</button>
+        <button id="printEscposButton" class="secondary" disabled>In máy bill</button>
+      </div>
+    </section>
+
+    <section id="recentSection" class="hidden">
+      <h2>Giao dịch trong ca</h2>
+      <div class="actions"><button id="refreshSalesButton" class="secondary">Làm mới</button></div>
+      <div id="sales"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const state = {
+  token: sessionStorage.getItem('posToken') || '',
+  operator: null,
+  config: null,
+  shift: null,
+  events: [],
+  eventId: null,
+  cart: new Map(),
+  paymentMethod: 'CASH',
+  lastSale: null,
+};
+const $ = id => document.getElementById(id);
+const money = value => new Intl.NumberFormat('vi-VN').format(Math.round(value || 0)) + ' ₫';
+const paymentNames = { CASH: 'Tiền mặt', TRANSFER: 'Chuyển khoản', CARD: 'Thẻ', COMP: 'Vé mời' };
+
+function makeIdempotencyKey() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let index = 0; index < bytes.length; index++) {
+      bytes[index] = Math.floor(Math.random() * 256);
+    }
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `Không thực hiện được (${response.status})`);
+  return data;
+}
+
+function cartTotal() {
+  return [...state.cart.values()].reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+}
+
+function updateSteps() {
+  $('step1').className = 'step ' + (state.shift ? 'done' : 'active');
+  $('step2').className = 'step ' + (state.shift && state.cart.size ? 'done' : state.shift ? 'active' : '');
+  $('step3').className = 'step ' + (state.shift && state.cart.size ? 'active' : '');
+  $('shiftBadge').textContent = state.shift ? 'Đang trong ca bán vé' : 'Chưa mở ca';
+}
+
+function showMessage(text, ok = false) {
+  $('message').textContent = text;
+  $('message').className = 'message ' + (ok ? 'success-text' : 'error');
+}
+
+function renderShift() {
+  const open = Boolean(state.shift && state.shift.status === 'OPEN');
+  $('openShiftForm').classList.toggle('hidden', open);
+  $('closeShiftForm').classList.toggle('hidden', !open);
+  $('shiftStatus').className = 'status-card' + (open ? ' open' : '');
+  if (!state.shift) {
+    $('shiftStatus').textContent = 'Ca chưa mở.';
+  } else if (open) {
+    $('shiftStatus').innerHTML = `
+      <strong>Ca đang mở</strong>
+      <div class="status-grid">
+        <div><span>Tiền đầu ca</span><strong>${money(state.shift.opening_cash)}</strong></div>
+        <div><span>Tiền mặt đã bán</span><strong>${money(state.shift.cash_sales)}</strong></div>
+        <div><span>Tiền mặt dự kiến</span><strong>${money(state.shift.expected_cash)}</strong></div>
+      </div>`;
+  } else {
+    $('shiftStatus').innerHTML = `
+      <strong>Ca đã đóng</strong>
+      <div class="status-grid">
+        <div><span>Tiền dự kiến</span><strong>${money(state.shift.expected_cash)}</strong></div>
+        <div><span>Tiền đã đếm</span><strong>${money(state.shift.counted_cash)}</strong></div>
+        <div><span>Chênh lệch</span><strong>${money(state.shift.cash_difference)}</strong></div>
+      </div>`;
+  }
+  updateSteps();
+  renderCart();
+}
+
+async function loadConfigAndEvents() {
+  state.config = await api('/api/v1/pos/config');
+  $('venueTitle').textContent = state.config.venue_name || 'Thu ngân bán vé';
+  $('terminalTitle').textContent = state.config.terminal_name || 'Quầy thu ngân';
+  $('manualDetails').classList.toggle('hidden', !state.config.local_tickets);
+  await loadEvents();
+}
+
+async function loadEvents() {
+  $('ticketMessage').textContent = 'Đang tải sự kiện…';
+  $('ticketMessage').className = 'message muted';
+  try {
+    const data = await api('/api/v1/pos/events');
+    state.events = data.data;
+    const select = $('eventSelect');
+    select.innerHTML = '';
+    if (!state.events.length) {
+      select.innerHTML = '<option value="">Chưa có sự kiện đang bán vé</option>';
+      $('products').innerHTML = '<p class="muted">Quản trị viên cần tạo và xuất bản sự kiện trong Hi.Events.</p>';
+      $('ticketMessage').textContent = '';
+      return;
+    }
+    state.events.forEach(event => {
+      const option = document.createElement('option');
+      option.value = event.id;
+      const date = event.start_date ? new Date(event.start_date).toLocaleString('vi-VN') : '';
+      option.textContent = date ? `${event.title} — ${date}` : event.title;
+      select.appendChild(option);
+    });
+    const remembered = Number(localStorage.getItem('posEventId') || 0);
+    const preferred = state.events.find(event => event.id === remembered)
+      || state.events.find(event => event.id === state.config.default_event_id)
+      || state.events[0];
+    select.value = preferred.id;
+    await loadProducts();
+  } catch (error) {
+    $('ticketMessage').textContent = error.message;
+    $('ticketMessage').className = 'message error';
+  }
+}
+
+async function loadProducts() {
+  state.eventId = Number($('eventSelect').value || 0) || null;
+  if (!state.eventId) return;
+  localStorage.setItem('posEventId', String(state.eventId));
+  state.cart.clear();
+  renderCart();
+  $('ticketMessage').textContent = 'Đang tải loại vé…';
+  $('ticketMessage').className = 'message muted';
+  try {
+    const data = await api(`/api/v1/pos/products?event_id=${state.eventId}`);
+    $('products').innerHTML = '';
+    data.data.forEach(product => {
+      const button = document.createElement('button');
+      button.className = 'product';
+      const title = document.createElement('strong');
+      title.textContent = product.title;
+      const price = document.createElement('span');
+      price.className = 'price';
+      price.textContent = product.unit_price ? money(product.unit_price) : 'Miễn phí';
+      const tap = document.createElement('span');
+      tap.className = 'tap';
+      tap.textContent = 'Chạm để thêm 1 vé';
+      button.append(title, price, tap);
+      button.onclick = () => addToCart(product);
+      $('products').appendChild(button);
+    });
+    $('ticketMessage').textContent = data.data.length ? '' : 'Sự kiện này chưa có loại vé đang bán.';
+    $('ticketMessage').className = 'message muted';
+  } catch (error) {
+    $('ticketMessage').textContent = error.message;
+    $('ticketMessage').className = 'message error';
+  }
+}
+
+function addToCart(product) {
+  if (!state.shift || state.shift.status !== 'OPEN') {
+    showMessage('Hãy mở ca trước khi chọn vé.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const key = `${product.product_id}:${product.product_price_id || ''}`;
+  const existing = state.cart.get(key);
+  if (existing) existing.quantity++;
+  else state.cart.set(key, { ...product, key, quantity: 1 });
+  renderCart();
+}
+
+function renderCart() {
+  const lines = [...state.cart.values()];
+  $('cart').innerHTML = lines.length ? lines.map(item => `
+    <div class="cart-line">
+      <div><strong>${escapeHtml(item.title)}</strong><div class="muted">${money(item.unit_price)} / vé</div></div>
+      <div class="qty">
+        <button class="secondary" data-dec="${item.key}" aria-label="Giảm số vé">−</button>
+        <strong>${item.quantity}</strong>
+        <button class="secondary" data-inc="${item.key}" aria-label="Tăng số vé">+</button>
+      </div>
+      <div class="line-total">${money(item.quantity * item.unit_price)}</div>
+    </div>`).join('') : '<p class="muted">Chưa chọn vé. Chạm vào loại vé ở bước 2.</p>';
+  $('total').textContent = money(cartTotal());
+  document.querySelectorAll('[data-inc]').forEach(button => button.onclick = () => {
+    state.cart.get(button.dataset.inc).quantity++;
+    renderCart();
+  });
+  document.querySelectorAll('[data-dec]').forEach(button => button.onclick = () => {
+    const item = state.cart.get(button.dataset.dec);
+    item.quantity--;
+    if (item.quantity <= 0) state.cart.delete(item.key);
+    renderCart();
+  });
+  renderQuickCash();
+  updateChange();
+  $('sellButton').disabled = !(state.shift && state.shift.status === 'OPEN' && state.cart.size);
+  $('sellButton').textContent = state.cart.size
+    ? `Thu ${money(cartTotal())} và xuất ${lines.reduce((sum, item) => sum + item.quantity, 0)} vé`
+    : 'Thu tiền và xuất vé';
+  updateSteps();
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+function renderQuickCash() {
+  const total = cartTotal();
+  const suggestions = [...new Set([
+    total,
+    Math.ceil(total / 10000) * 10000,
+    Math.ceil(total / 50000) * 50000,
+    Math.ceil(total / 100000) * 100000,
+    Math.ceil(total / 200000) * 200000,
+    Math.ceil(total / 500000) * 500000,
+  ].filter(value => value > 0))].slice(0, 5);
+  $('quickCash').innerHTML = '';
+  suggestions.forEach(value => {
+    const button = document.createElement('button');
+    button.textContent = money(value);
+    button.onclick = () => { $('tendered').value = value; updateChange(); };
+    $('quickCash').appendChild(button);
+  });
+}
+
+function updateChange() {
+  const tendered = Number($('tendered').value || 0);
+  const change = tendered - cartTotal();
+  $('changeDue').textContent = change >= 0 ? money(change) : `Còn thiếu ${money(Math.abs(change))}`;
+  $('changeDue').style.color = change >= 0 ? '#087443' : '#b42318';
+}
+
+async function refreshSales() {
+  if (!state.shift) {
+    $('sales').innerHTML = '<p class="muted">Mở ca để xem giao dịch.</p>';
+    return;
+  }
+  const data = await api(`/api/v1/pos/sales?shift_id=${encodeURIComponent(state.shift.id)}`);
+  $('sales').innerHTML = data.data.length ? data.data.map(sale => `
+    <div class="sale-row">
+      <div>
+        <strong>${new Date(sale.created_at).toLocaleTimeString('vi-VN')}</strong>
+        <div class="muted">${sale.tickets.length} vé · ${paymentNames[sale.payment_method] || sale.payment_method}</div>
+      </div>
+      <strong>${money(sale.total)}</strong>
+      ${sale.status === 'COMPLETED'
+        ? `<button class="danger" data-void="${sale.id}">Hủy giao dịch</button>`
+        : `<span class="badge ${sale.status === 'VOIDED' ? 'voided' : ''}">${sale.status === 'VOIDED' ? 'Đã hủy' : sale.status}</span>`}
+    </div>`).join('') : '<p class="muted">Chưa có giao dịch trong ca.</p>';
+  document.querySelectorAll('[data-void]').forEach(button => button.onclick = async () => {
+    const reason = prompt('Nhập lý do hủy giao dịch');
+    if (!reason) return;
+    try {
+      await api(`/api/v1/pos/sales/${button.dataset.void}/void`, {
+        method: 'POST',
+        body: JSON.stringify({ reason }),
+      });
+      showMessage('Đã hủy giao dịch.', true);
+      await refreshSales();
+    } catch (error) { showMessage(error.message); }
+  });
+}
+
+async function setLoggedIn(operator) {
+  state.operator = operator;
+  $('operatorName').textContent = operator.name;
+  $('loginSection').classList.add('hidden');
+  $('shiftSection').classList.remove('hidden');
+  $('ticketSection').classList.remove('hidden');
+  $('cartSection').classList.remove('hidden');
+  $('recentSection').classList.remove('hidden');
+  renderShift();
+  await loadConfigAndEvents();
+}
+
+$('loginButton').onclick = async () => {
+  $('loginMessage').textContent = '';
+  try {
+    const data = await api('/api/v1/pos/login', {
+      method: 'POST',
+      body: JSON.stringify({ code: $('operatorCode').value.trim(), pin: $('operatorPin').value }),
+    });
+    state.token = data.token;
+    sessionStorage.setItem('posToken', data.token);
+    await setLoggedIn(data.operator);
+  } catch (error) { $('loginMessage').textContent = error.message; }
+};
+$('operatorPin').addEventListener('keydown', event => { if (event.key === 'Enter') $('loginButton').click(); });
+
+$('openShiftButton').onclick = async () => {
+  try {
+    state.shift = await api('/api/v1/pos/shifts/open', {
+      method: 'POST',
+      body: JSON.stringify({ terminal_id: state.config?.terminal_id || 'pos-01', opening_cash: Number($('openingCash').value || 0) }),
+    });
+    renderShift();
+    await refreshSales();
+    showMessage('Đã mở ca. Chọn loại vé để bán.', true);
+  } catch (error) { alert(error.message); }
+};
+
+$('closeShiftButton').onclick = async () => {
+  if (!state.shift) return;
+  if (!confirm('Đóng ca bán vé và đối soát tiền mặt?')) return;
+  try {
+    state.shift = await api(`/api/v1/pos/shifts/${state.shift.id}/close`, {
+      method: 'POST',
+      body: JSON.stringify({ counted_cash: Number($('countedCash').value || 0) }),
+    });
+    renderShift();
+    showMessage('Đã đóng ca.', true);
+  } catch (error) { alert(error.message); }
+};
+
+$('eventSelect').onchange = loadProducts;
+$('refreshEventsButton').onclick = loadEvents;
+$('manualAddButton').onclick = () => addToCart({
+  product_id: 1,
+  product_price_id: null,
+  title: $('manualTitle').value || 'Vé vào cổng',
+  unit_price: Number($('manualPrice').value || 0),
+});
+$('clearButton').onclick = () => { state.cart.clear(); renderCart(); };
+$('tendered').addEventListener('input', updateChange);
+
+document.querySelectorAll('[data-payment]').forEach(button => button.onclick = () => {
+  state.paymentMethod = button.dataset.payment;
+  document.querySelectorAll('[data-payment]').forEach(item => item.classList.toggle('selected', item === button));
+  $('cashBox').classList.toggle('hidden', state.paymentMethod !== 'CASH');
+});
+
+$('sellButton').onclick = async () => {
+  if (!state.shift || !state.cart.size || !state.eventId) return;
+  if (state.paymentMethod === 'CASH' && $('tendered').value && Number($('tendered').value) < cartTotal()) {
+    showMessage('Tiền khách đưa chưa đủ.');
+    return;
+  }
+  $('sellButton').disabled = true;
+  showMessage('Đang xuất vé…', true);
+  try {
+    const sale = await api('/api/v1/pos/sales', {
+      method: 'POST',
+      body: JSON.stringify({
+        idempotency_key: makeIdempotencyKey(),
+        shift_id: state.shift.id,
+        terminal_id: state.config?.terminal_id || 'pos-01',
+        event_id: state.eventId,
+        buyer_name: $('buyerName').value.trim() || null,
+        buyer_email: $('buyerEmail').value.trim() || null,
+        payment_method: state.paymentMethod,
+        tendered: state.paymentMethod === 'CASH' && $('tendered').value ? Number($('tendered').value) : null,
+        items: [...state.cart.values()],
+      }),
+    });
+    state.lastSale = sale;
+    $('receipt').textContent = sale.receipt_text;
+    $('printBrowserButton').disabled = false;
+    $('printEscposButton').disabled = false;
+    state.cart.clear();
+    $('tendered').value = '';
+    renderCart();
+    await refreshSales();
+    showMessage(`Đã xuất ${sale.tickets.length} vé. In bill và giao vé cho khách.`, true);
+  } catch (error) {
+    showMessage(error.message);
+    renderCart();
+  }
+};
+
+$('printBrowserButton').onclick = () => window.print();
+$('printEscposButton').onclick = async () => {
+  if (!state.lastSale) return;
+  try {
+    const result = await api(`/api/v1/pos/sales/${state.lastSale.id}/print`, {
+      method: 'POST',
+      body: JSON.stringify({ open_cash_drawer: state.paymentMethod === 'CASH' }),
+    });
+    alert(result.status === 'PRINTED'
+      ? 'Đã gửi bill tới máy in.'
+      : result.message || `Chưa in được: ${result.error || result.status}`);
+  } catch (error) { alert(error.message); }
+};
+$('refreshSalesButton').onclick = refreshSales;
+
+renderCart();
+if (state.token) {
+  api('/api/v1/pos/me')
+    .then(data => setLoggedIn(data.operator))
+    .catch(() => sessionStorage.removeItem('posToken'));
+}
+</script>
+</body>
+</html>

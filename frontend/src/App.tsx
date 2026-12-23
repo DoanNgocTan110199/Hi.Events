@@ -56,7 +56,7 @@ export const App: FC<
                     width: "100vw",
                     height: "100vh",
                     position: "fixed",
-                    background: "#ffffff",
+                    background: "#F6F3EE",
                     zIndex: 1000,
                     display: isLoadedOnBrowser ? "none" : "block",
                 }}
@@ -67,8 +67,8 @@ export const App: FC<
                     colors: props.themeColors,
                     primaryColor: "primary",
                     fontFamily: "Outfit, sans-serif",
-                    primaryShade: 8,
-                    defaultRadius: "sm",
+                    primaryShade: 6,
+                    defaultRadius: "md",
                 }}
             >
                 <HelmetProvider context={props.helmetContext}>

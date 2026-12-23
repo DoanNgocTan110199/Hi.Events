@@ -106,8 +106,8 @@
       text-align: left;
 
       .navBadge {
-        background: var(--mantine-color-secondary-5);
-        color: white;
+        background: #FFB640;
+        color: #172033;
         padding: 2px 6px;
         border-radius: 12px;
         font-size: 0.75em;
@@ -136,7 +136,7 @@
       }
 
       &.linkActive {
-        background: color-mix(in srgb, white 11%, transparent);
+        background: #284AE1;
         color: white;
         font-weight: 600;
 
@@ -149,7 +149,7 @@
           width: 3px;
           height: 18px;
           border-radius: 2px;
-          background: var(--mantine-color-secondary-5);
+          background: #FFB640;
         }
 
         .linkIcon {

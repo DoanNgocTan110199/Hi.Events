@@ -1,20 +1,20 @@
 @use "mixins";
 
 :root {
-  --hi-text: var(--mantine-color-primary-9);
-  --hi-primary: var(--mantine-color-primary-9);
-  --hi-secondary:  var(--mantine-color-secondary-1);
-  --hi-secondary-text: var(--mantine-color-primary-8);
-  --hi-color-gray: #f7f6f8;
-  --hi-color-gray-2: #e2e2e2;
-  --hi-color-gray-dark: #838383;
-  --hi-color-money-green: #00b894;
-  --hi-color-blue: var(--mantine-color-primary-4);
+  --hi-text: #172033;
+  --hi-primary: #284AE1;
+  --hi-secondary: #FFF2D6;
+  --hi-secondary-text: #172033;
+  --hi-color-gray: #F6F3EE;
+  --hi-color-gray-2: #E7E1D6;
+  --hi-color-gray-dark: #667085;
+  --hi-color-money-green: #1E7F4F;
+  --hi-color-blue: #284AE1;
   --hi-link-color: var(--hi-primary);
-  --hi-pink: var(--mantine-color-primary-5);
-  --hi-primary-alt: var(--mantine-color-primary-6);
-  --hi-gradient: linear-gradient(135deg, var(--hi-primary), var(--hi-primary-alt));
-  --hi-scrollbar-thumb: #e1e1e1;
+  --hi-pink: #FFB640;
+  --hi-primary-alt: #172033;
+  --hi-gradient: linear-gradient(135deg, #284AE1, #172033);
+  --hi-scrollbar-thumb: #D8D0C2;
 
   --hi-color-white: #ffffff;
   --hi-color-black: #000000;
@@ -25,24 +25,24 @@
   --hi-spacing-lg: 20px;
   --hi-spacing-xl: 25px;
 
-  --hi-radius-xs: 3px;
-  --hi-radius-sm: 5px;
-  --hi-radius-md: 7px;
-  --hi-radius-lg: 10px;
-  --hi-radius-xl: 15px;
+  --hi-radius-xs: 6px;
+  --hi-radius-sm: 8px;
+  --hi-radius-md: 10px;
+  --hi-radius-lg: 12px;
+  --hi-radius-xl: 16px;
 
-  --hi-color-border: rgba(0, 0, 0, 0.08);
-  --hi-color-success: #15803d;
+  --hi-color-border: #E7E1D6;
+  --hi-color-success: #1E7F4F;
   --hi-color-success-soft: rgba(21, 128, 61, 0.1);
-  --hi-color-warning: #d97706;
-  --hi-color-danger: #b91c1c;
-  --hi-color-text-muted: #6b7280;
-  --hi-color-text-tertiary: #9ca3af;
-  --hi-accent-brand-soft: rgba(228, 70, 137, 0.12);
-  --hi-accent-brand-soft: color-mix(in srgb, var(--mantine-color-primary-5) 12%, transparent);
-  --hi-radius-card: 12px;
-  --hi-ink: color-mix(in srgb, var(--mantine-color-primary-9) 88%, black);
-  --hi-ink-deep: color-mix(in srgb, var(--mantine-color-primary-9) 70%, black);
+  --hi-color-warning: #B54708;
+  --hi-color-danger: #C0392B;
+  --hi-color-text-muted: #667085;
+  --hi-color-text-tertiary: #98A2B3;
+  --hi-accent-brand-soft: rgba(40, 74, 225, 0.1);
+  --hi-accent-brand-soft: color-mix(in srgb, #284AE1 10%, transparent);
+  --hi-radius-card: 16px;
+  --hi-ink: #172033;
+  --hi-ink-deep: #101827;
 }
 
 * {
@@ -77,6 +77,33 @@ a {
 }
 
 // Mantine overrides
+.mantine-Card-root,
+.mantine-Paper-root {
+  border-color: var(--hi-color-border);
+  border-radius: var(--hi-radius-card);
+  box-shadow: 0 1px 2px rgba(23, 32, 51, 0.05);
+}
+
+.mantine-Input-input {
+  border-color: var(--hi-color-border);
+  border-radius: var(--hi-radius-md);
+}
+
+.mantine-Input-input:focus,
+.mantine-Input-input:focus-within {
+  border-color: var(--hi-primary);
+  box-shadow: 0 0 0 3px rgba(40, 74, 225, 0.14);
+}
+
+.mantine-Button-root {
+  border-radius: var(--hi-radius-md);
+  font-weight: 650;
+}
+
+.mantine-Table-table {
+  --table-border-color: var(--hi-color-border);
+}
+
 .mantine-InputWrapper-root, .mantine-Switch-root {
   margin-bottom: var(--hi-spacing-lg);
 }

@@ -18,11 +18,34 @@ abstract class BaseAuthAction extends BaseAction
 {
     protected function getAuthCookie(string $token): SymfonyCookie
     {
+        $secure = $this->authCookieSecure();
+
         return Cookie::make(
             name: 'token',
             value: $token,
-            secure: true,
-            sameSite: AuthCookieSameSite::forRequest(request()),
+            secure: $secure,
+            sameSite: AuthCookieSameSite::forRequest(request(), $secure),
+        );
+    }
+
+    protected function getExpiredAuthCookie(): SymfonyCookie
+    {
+        $secure = $this->authCookieSecure();
+
+        return Cookie::make(
+            name: 'token',
+            value: '',
+            minutes: -2628000,
+            secure: $secure,
+            sameSite: AuthCookieSameSite::forRequest(request(), $secure),
+        );
+    }
+
+    private function authCookieSecure(): bool
+    {
+        return AuthCookieSameSite::secureForRequest(
+            request(),
+            config('app.frontend_url'),
         );
     }
 
@@ -45,13 +68,15 @@ abstract class BaseAuthAction extends BaseAction
             return;
         }
 
+        $secure = $this->authCookieSecure();
+
         $response->withCookie(Cookie::make(
             name: TrustedDeviceService::COOKIE_NAME,
             value: $trustedDeviceToken,
             minutes: TrustedDeviceService::TRUST_DAYS * 24 * 60,
-            secure: true,
+            secure: $secure,
             httpOnly: true,
-            sameSite: AuthCookieSameSite::forRequest(request()),
+            sameSite: AuthCookieSameSite::forRequest(request(), $secure),
         ));
     }
 
