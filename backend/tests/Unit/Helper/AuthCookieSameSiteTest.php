@@ -31,4 +31,33 @@ class AuthCookieSameSiteTest extends TestCase
 
         $this->assertSame($expected, AuthCookieSameSite::forRequest($request));
     }
+
+    public static function secureRequests(): array
+    {
+        return [
+            'an https request gets a secure cookie' => ['https://api.example.com/auth/login', 'http://192.168.1.25:8123', true],
+            'an https frontend gets a secure cookie behind an http proxy hop' => ['http://api.internal/auth/login', 'https://tickets.example.com', true],
+            'an http lan frontend gets a cookie the browser will store' => ['http://192.168.1.25:8123/api/auth/login', 'http://192.168.1.25:8123', false],
+            'a missing frontend url follows the request scheme' => ['http://192.168.1.25:8123/api/auth/login', null, false],
+        ];
+    }
+
+    #[DataProvider('secureRequests')]
+    public function test_it_only_marks_the_cookie_secure_when_the_browser_can_store_it(
+        string $requestUrl,
+        ?string $frontendUrl,
+        bool $expected,
+    ): void {
+        $request = Request::create($requestUrl, 'POST');
+
+        $this->assertSame($expected, AuthCookieSameSite::secureForRequest($request, $frontendUrl));
+    }
+
+    public function test_an_insecure_cookie_never_uses_same_site_none(): void
+    {
+        $request = Request::create('http://192.168.1.25:8123/api/auth/login', 'POST');
+        $request->headers->add(['Sec-Fetch-Site' => 'cross-site']);
+
+        $this->assertSame('Lax', AuthCookieSameSite::forRequest($request, false));
+    }
 }

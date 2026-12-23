@@ -62,6 +62,7 @@ class LoginTest extends TestCase
 
     public function test_login_from_a_cross_site_frontend_sets_a_cookie_the_browser_will_store(): void
     {
+        config(['app.frontend_url' => 'https://tickets.example.com']);
         $password = fake()->password(16);
         $user = User::factory()->password($password)->withAccount()->create();
 
@@ -73,6 +74,22 @@ class LoginTest extends TestCase
         $response->assertSuccessful();
         $this->assertSame('none', $response->getCookie('token', false)->getSameSite());
         $this->assertTrue($response->getCookie('token', false)->isSecure());
+    }
+
+    public function test_login_from_an_http_lan_frontend_sets_a_cookie_the_browser_will_store(): void
+    {
+        config(['app.frontend_url' => 'http://192.168.1.25:8123']);
+        $password = fake()->password(16);
+        $user = User::factory()->password($password)->withAccount()->create();
+
+        $response = $this->postJson(route('auth.login'), [
+            'email' => $user->email,
+            'password' => $password,
+        ], ['Sec-Fetch-Site' => 'same-origin']);
+
+        $response->assertSuccessful();
+        $this->assertSame('lax', $response->getCookie('token', false)->getSameSite());
+        $this->assertFalse($response->getCookie('token', false)->isSecure());
     }
 
     public function test_login_with_invalid_credentials(): void

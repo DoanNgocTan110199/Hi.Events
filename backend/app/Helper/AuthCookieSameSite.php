@@ -10,8 +10,18 @@ final class AuthCookieSameSite
 
     public const NONE = 'None';
 
-    public static function forRequest(Request $request): string
+    public static function secureForRequest(Request $request, ?string $frontendUrl): bool
     {
+        return $request->isSecure()
+            || strtolower((string) parse_url((string) $frontendUrl, PHP_URL_SCHEME)) === 'https';
+    }
+
+    public static function forRequest(Request $request, bool $secure = true): string
+    {
+        if (! $secure) {
+            return self::LAX;
+        }
+
         $fetchSite = $request->headers->get('Sec-Fetch-Site');
 
         if ($fetchSite !== null) {

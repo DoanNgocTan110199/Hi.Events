@@ -63,6 +63,31 @@ docker compose up -d
 
 Visit [http://localhost:8123/auth/register](http://localhost:8123/auth/register) to create an account.
 
+## Optional: Access From Another Device on Your LAN
+
+For a trusted-LAN proof of concept over plain HTTP, replace `<LAN-IP>` below with the Docker host's actual LAN address. Do not paste the placeholder itself. Keep all four public URLs on that same address so the browser, API and authentication cookie share one origin:
+
+```plaintext
+VITE_FRONTEND_URL=http://<LAN-IP>:8123
+VITE_API_URL_CLIENT=http://<LAN-IP>:8123/api
+APP_CDN_URL=http://<LAN-IP>:8123/storage
+APP_FRONTEND_URL=http://<LAN-IP>:8123
+```
+
+Leave the server-side API URL unchanged because it is used inside the container:
+
+```plaintext
+VITE_API_URL_SERVER=http://localhost:80/api
+```
+
+Recreate the container after changing `.env`, then sign in from a private/incognito window so stale `localhost` cookies and frontend configuration are not reused:
+
+```bash
+docker compose up -d --force-recreate all-in-one
+```
+
+Allow inbound TCP port `8123` in the Docker host firewall if other LAN devices cannot connect. Plain HTTP is only suitable for a trusted LAN proof of concept: authentication cookies cannot use the `Secure` attribute over an HTTP LAN address. For production or any untrusted network, put HTTPS in front of Hi.Events and set the four public URLs to the `https://` address instead.
+
 ## Optional: Single Sign-On
 
 Let people sign in with Google, Microsoft or any OpenID Connect provider (Okta, Microsoft Entra ID, Keycloak, Authentik, Zitadel…).
