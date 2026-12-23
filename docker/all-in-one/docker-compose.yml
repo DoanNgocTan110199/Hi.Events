@@ -83,12 +83,33 @@ services:
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - WEBHOOK_QUEUE_NAME=webhook-queue
+      - APP_ALLOWED_INTERNAL_WEBHOOK_HOSTS=${APP_ALLOWED_INTERNAL_WEBHOOK_HOSTS:-}
 
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  gatehub:
+    profiles: ["gatehub"]
+    build:
+      context: ./../../gatehub
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8092:8092"
+    environment:
+      - GATEHUB_DATABASE_PATH=/data/gatehub.sqlite3
+      - GATEHUB_API_KEY=${GATEHUB_API_KEY:-}
+      - GATEHUB_CREDENTIAL_PEPPER=${GATEHUB_CREDENTIAL_PEPPER:-}
+      - HI_EVENTS_WEBHOOK_SECRET=${HI_EVENTS_WEBHOOK_SECRET:-}
+      - HI_EVENTS_API_URL=${HI_EVENTS_API_URL:-http://all-in-one/api}
+      - HI_EVENTS_CHECK_IN_LIST_SHORT_ID=${HI_EVENTS_CHECK_IN_LIST_SHORT_ID:-}
+    volumes:
+      - gatehubdata:/data
+    depends_on:
+      - all-in-one
 
   redis:
     image: redis:7-alpine
@@ -119,3 +140,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+  gatehubdata:
