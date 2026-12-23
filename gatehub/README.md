@@ -1,5 +1,7 @@
 # GateHub POC
 
+Tài liệu cài đặt đầy đủ: [INSTALLATION.md](INSTALLATION.md).
+
 GateHub là lớp soát vé tại LAN đứng giữa Hi.Events và cổng tripod. Hi.Events vẫn quản lý sự kiện, giá vé, đơn hàng, người tham dự, phân quyền và báo cáo. GateHub nhận webhook, lưu credential tại chỗ, quyết định `ALLOW`/`DENY` ngay trong LAN và ghi nhật ký mỗi lượt qua cổng.
 
 ## Phạm vi POC hiện tại
@@ -18,9 +20,9 @@ GateHub là lớp soát vé tại LAN đứng giữa Hi.Events và cổng tripod
 
 Chưa có trong POC này:
 
-- Điều khiển relay/tripod thật, đầu đọc QR thật, camera snapshot thật, máy in bill ESC/POS và FaceID terminal thật. Các thiết bị này sẽ nằm ở Gate Agent và gọi API của GateHub.
+- Điều khiển relay/tripod thật, đầu đọc QR thật, camera snapshot thật, máy in bill USB/serial và FaceID terminal thật. Các thiết bị này sẽ nằm ở Gate Agent và gọi API của GateHub.
 - Gọi MISA meInvoice thật; hiện mới xếp hàng invoice request.
-- Giao diện quản trị GateHub, phân quyền operator và PostgreSQL. SQLite phù hợp POC một site; khi triển khai nhiều site hoặc tải cao cần chuyển sang PostgreSQL.
+- Giao diện quản trị GateHub đầy đủ, phân quyền operator nâng cao và PostgreSQL. SQLite phù hợp POC một site; khi triển khai nhiều site hoặc tải cao cần chuyển sang PostgreSQL.
 
 ## Chạy cùng Hi.Events all-in-one
 
