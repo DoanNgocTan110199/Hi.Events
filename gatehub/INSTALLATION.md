@@ -177,6 +177,9 @@ POS_VENUE_NAME=<tên-địa-điểm>
 POS_CURRENCY=VND
 POS_PRINTER_HOST=
 POS_PRINTER_PORT=9100
+POS_TERMINAL_ID=pos-01
+POS_TERMINAL_NAME=Quầy thu ngân
+POS_DEFAULT_EVENT_ID=
 ```
 
 Giải thích:
@@ -186,6 +189,8 @@ Giải thích:
 - `POS_LOCAL_TICKETS=false` là chế độ thật: POS tạo vé trong Hi.Events.
 - `POS_LOCAL_TICKETS=true` chỉ dùng demo/test khi chưa nối Hi.Events. Vé local không xuất hiện trong báo cáo Hi.Events.
 - `POS_PRINTER_HOST` để trống nếu chưa có máy in mạng; điền IP thật của máy in nếu có.
+- `POS_TERMINAL_NAME` là tên quầy hiển thị cho thu ngân. `POS_TERMINAL_ID` là mã nội bộ, thu ngân không phải nhập.
+- `POS_DEFAULT_EVENT_ID` là cấu hình tùy chọn của quản trị viên để POS chọn sẵn sự kiện chính. Thu ngân chỉ nhìn thấy tên sự kiện, không phải nhập Event ID.
 
 ## 5. Khởi động hệ thống
 
@@ -231,7 +236,7 @@ Trong Hi.Events:
 3. Tạo các loại vé và giá vé.
 4. Kiểm tra trạng thái bán vé, số lượng và thời gian bán.
 5. Tạo hoặc xác định check-in list dùng tại cổng.
-6. Ghi lại **Event ID** để nhập vào POS.
+6. Nếu địa điểm có một sự kiện chính, quản trị viên có thể đặt `POS_DEFAULT_EVENT_ID` trong `.env` để POS chọn sẵn. Thu ngân không cần biết Event ID.
 
 POS chỉ bán các sản phẩm loại `TICKET` còn khả dụng. Reserved seating không được triển khai trong giai đoạn này.
 
@@ -343,9 +348,9 @@ Quy trình:
 
 1. Đăng nhập bằng mã nhân viên và PIN.
 2. Nhập mã quầy, tiền đầu ca và bấm **Mở ca**.
-3. Nhập Event ID.
-4. Bấm **Tải loại vé**.
-5. Chọn vé vào giỏ.
+3. Kiểm tra tên sự kiện đang chọn; đổi sự kiện bằng danh sách tên nếu cần.
+4. Chạm vào loại vé khách muốn mua; loại vé được tải tự động theo tên và giá.
+5. Tăng/giảm số lượng trong giỏ nếu cần.
 6. Nhập tên/email khách nếu cần.
 7. Chọn tiền mặt, chuyển khoản, thẻ hoặc comp.
 8. Nhập tiền khách đưa nếu thanh toán tiền mặt.
@@ -511,7 +516,7 @@ docker compose --profile gatehub up -d --force-recreate
 
 ### POS không tải được loại vé
 
-- Kiểm tra Event ID.
+- Kiểm tra đã chọn đúng tên sự kiện.
 - Kiểm tra `HI_EVENTS_API_KEY` đã điền và không phải read-only.
 - Kiểm tra `HI_EVENTS_API_URL=http://all-in-one/api`.
 - Tạo lại GateHub sau khi đổi `.env`.

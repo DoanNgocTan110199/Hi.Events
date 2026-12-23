@@ -154,7 +154,7 @@ POS là module độc lập trong GateHub, không dùng code Box office trong `e
 http://localhost:8092/pos
 ```
 
-POS hỗ trợ nhân viên đăng nhập bằng mã + PIN, mở/đóng ca, tiền đầu ca, giỏ vé, tiền mặt/chuyển khoản/thẻ/comp, tiền khách đưa và tiền thừa, hủy giao dịch có lý do, đối soát tiền mặt cuối ca. Vé bán tại POS được tạo trong Hi.Events qua API, đồng thời credential được nạp ngay vào GateHub để soát tại cổng. Giao dịch dùng `idempotency_key` để bấm lại không tạo vé trùng; nếu tạo vé dở dang, giao dịch ở trạng thái `PARTIAL` và gọi lại cùng khóa sẽ tạo tiếp phần còn thiếu.
+POS hỗ trợ nhân viên đăng nhập bằng mã + PIN, mở/đóng ca, tiền đầu ca, tự tải danh sách sự kiện và loại vé theo tên để thu ngân không phải nhập ID, giỏ vé, tiền mặt/chuyển khoản/thẻ/comp, nút tiền khách đưa nhanh, tiền thừa, hủy giao dịch có lý do, đối soát tiền mặt cuối ca. Vé bán tại POS được tạo trong Hi.Events qua API, đồng thời credential được nạp ngay vào GateHub để soát tại cổng. Giao dịch dùng `idempotency_key` để bấm lại không tạo vé trùng; nếu tạo vé dở dang, giao dịch ở trạng thái `PARTIAL` và gọi lại cùng khóa sẽ tạo tiếp phần còn thiếu.
 
 Tạo API key có quyền ghi trong Hi.Events tại **Settings → API keys**, rồi cấu hình:
 

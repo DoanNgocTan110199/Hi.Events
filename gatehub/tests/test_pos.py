@@ -12,6 +12,25 @@ class FakeHiEvents:
         self.next_id = 100
         self.cancelled: list[int] = []
 
+    def list_events(self) -> list[dict]:
+        return [
+            {
+                "id": 3,
+                "title": "Vao cong khu du lich",
+                "status": "LIVE",
+                "lifecycle_status": "ONGOING",
+                "start_date": "2026-12-23T01:00:00Z",
+                "currency": "VND",
+            },
+            {
+                "id": 4,
+                "title": "Su kien da ket thuc",
+                "status": "ARCHIVED",
+                "lifecycle_status": "ENDED",
+                "currency": "VND",
+            },
+        ]
+
     def list_products(self, event_id: int) -> list[dict]:
         return [
             {
@@ -85,6 +104,9 @@ class PosStoreTest(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.pos.login("nv01", "wrong")
         self.assertEqual(100000, self.pos.list_products(3)[0]["unit_price"])
+        events = self.pos.list_events()
+        self.assertEqual(["Vao cong khu du lich"], [event["title"] for event in events])
+        self.assertEqual("Quầy thu ngân", self.pos.public_config()["terminal_name"])
 
     def test_sale_issues_gatehub_credentials_and_is_idempotent(self) -> None:
         sale = self.sale()

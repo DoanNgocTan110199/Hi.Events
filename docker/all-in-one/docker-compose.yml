@@ -112,6 +112,9 @@ services:
       - POS_CURRENCY=${POS_CURRENCY:-VND}
       - POS_PRINTER_HOST=${POS_PRINTER_HOST:-}
       - POS_PRINTER_PORT=${POS_PRINTER_PORT:-9100}
+      - POS_TERMINAL_ID=${POS_TERMINAL_ID:-pos-01}
+      - POS_TERMINAL_NAME=${POS_TERMINAL_NAME:-Quầy thu ngân}
+      - POS_DEFAULT_EVENT_ID=${POS_DEFAULT_EVENT_ID:-}
     volumes:
       - gatehubdata:/data
     depends_on:

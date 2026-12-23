@@ -33,6 +33,9 @@ pos_store = PosStore(
     currency=os.getenv("POS_CURRENCY", "VND"),
     printer_host=os.getenv("POS_PRINTER_HOST", ""),
     printer_port=int(os.getenv("POS_PRINTER_PORT", "9100")),
+    terminal_id=os.getenv("POS_TERMINAL_ID", "pos-01"),
+    terminal_name=os.getenv("POS_TERMINAL_NAME", "Quầy thu ngân"),
+    default_event_id=int(os.getenv("POS_DEFAULT_EVENT_ID") or 0) or None,
 )
 app = FastAPI(title="GateHub POS", version="0.2.0")
 
@@ -280,6 +283,21 @@ def pos_close_shift(
         return pos_store.close_shift(shift_id, operator["code"], body.counted_cash)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/pos/config")
+def pos_config(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    require_pos_operator(authorization)
+    return pos_store.public_config()
+
+
+@app.get("/api/v1/pos/events")
+def pos_events(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    require_pos_operator(authorization)
+    try:
+        return {"data": pos_store.list_events()}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/pos/products")
