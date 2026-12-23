@@ -36,7 +36,7 @@
 {{ __('Your order is pending payment. Tickets have been issued but will not be valid until payment is received.') }}
 </p>
 
-<div style="border-radius: 4px; background-color: #d7e8f8; color: #204e84; margin-bottom: 1.5rem; padding: 1rem;">
+<div style="border: 1px solid #DCE6FF; border-radius: 14px; background-color: #EEF3FF; color: #172033; margin-bottom: 1.5rem; padding: 1rem;">
 <h2>{{ __('How to pay') }}</h2>
 <p>
 {{ __('Amount due') }}: <b>{{ Currency::format($order->getTotalGross(), $event->getCurrency()) }}</b><br>

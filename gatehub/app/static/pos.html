@@ -7,65 +7,65 @@
   <style>
     :root { color-scheme: light; font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #edf2f7; color: #172033; }
-    header { background: #123c69; color: #fff; padding: 15px 22px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
+    body { margin: 0; background: #F6F3EE; color: #172033; }
+    header { background: #172033; color: #fff; padding: 15px 22px; display: flex; justify-content: space-between; align-items: center; gap: 18px; }
     header h1 { margin: 0; font-size: 25px; }
     header .sub { opacity: .86; margin-top: 3px; }
     .operator { text-align: right; }
     .operator strong { display: block; font-size: 17px; }
     .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px 18px 0; max-width: 1500px; margin: auto; }
-    .step { background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 12px 15px; color: #607089; font-weight: 700; }
-    .step.active { border-color: #1769c2; color: #124d87; }
+    .step { background: #fff; border: 2px solid transparent; border-radius: 14px; padding: 12px 15px; color: #667085; font-weight: 700; }
+    .step.active { border-color: #284AE1; color: #284AE1; }
     .step.done { color: #087443; }
     main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(370px, .75fr); gap: 18px; padding: 18px; max-width: 1500px; margin: auto; align-items: start; }
-    section { background: #fff; border-radius: 17px; padding: 19px; box-shadow: 0 8px 28px rgba(20,40,80,.08); margin-bottom: 18px; }
+    section { background: #fff; border-radius: 17px; padding: 19px; box-shadow: 0 1px 2px rgba(23,32,51,.05); border: 1px solid #E7E1D6; margin-bottom: 18px; }
     h2 { margin: 0 0 6px; font-size: 21px; }
     h3 { margin: 18px 0 8px; }
-    .hint, .muted { color: #607089; }
+    .hint, .muted { color: #667085; }
     label { display: block; font-weight: 700; margin: 14px 0 7px; }
     input, select, button { font: inherit; }
-    input, select { width: 100%; padding: 13px; border: 1px solid #c8d2e0; border-radius: 11px; background: #fff; }
-    button { border: 0; border-radius: 11px; padding: 12px 16px; background: #1769c2; color: #fff; font-weight: 750; cursor: pointer; }
+    input, select { width: 100%; padding: 13px; border: 1px solid #E7E1D6; border-radius: 11px; background: #fff; }
+    button { border: 0; border-radius: 11px; padding: 12px 16px; background: #284AE1; color: #fff; font-weight: 750; cursor: pointer; }
     button:hover:not(:disabled) { filter: brightness(1.06); }
-    button.secondary { background: #e7eef7; color: #174a7c; }
+    button.secondary { background: #EEF3FF; color: #284AE1; }
     button.success { background: #087443; }
     button.danger { background: #fff1f0; color: #b42318; border: 1px solid #f2b8b2; }
     button:disabled { opacity: .48; cursor: not-allowed; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
-    .status-card { border-radius: 13px; padding: 14px; background: #f4f8fc; border: 1px solid #d5e2f0; }
+    .status-card { border-radius: 13px; padding: 14px; background: #FFFCF5; border: 1px solid #E7E1D6; }
     .status-card.open { background: #ecfdf3; border-color: #9bd8b4; }
     .status-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
-    .status-grid span { display: block; color: #607089; font-size: 13px; }
+    .status-grid span { display: block; color: #667085; font-size: 13px; }
     .status-grid strong { font-size: 18px; }
     .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 13px; margin-top: 15px; }
-    .product { text-align: left; background: #f7fbff; color: #172033; border: 2px solid #cfe1f3; min-height: 132px; padding: 17px; }
+    .product { text-align: left; background: #FFFCF5; color: #172033; border: 2px solid #DCE6FF; min-height: 132px; padding: 17px; }
     .product strong { display: block; font-size: 20px; line-height: 1.25; margin-bottom: 12px; }
-    .product .price { font-size: 22px; font-weight: 850; color: #124d87; }
-    .product .tap { display: block; margin-top: 10px; color: #607089; font-weight: 650; }
-    .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 13px 0; border-bottom: 1px solid #e5ebf2; }
+    .product .price { font-size: 22px; font-weight: 850; color: #284AE1; }
+    .product .tap { display: block; margin-top: 10px; color: #667085; font-weight: 650; }
+    .cart-line { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 13px 0; border-bottom: 1px solid #EFE9DD; }
     .qty { display: flex; align-items: center; gap: 9px; }
     .qty button { width: 38px; height: 38px; padding: 0; font-size: 20px; }
     .line-total { grid-column: 2; text-align: right; font-weight: 800; }
     .total-row { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 0 4px; }
-    .total { font-size: 32px; font-weight: 900; color: #124d87; }
+    .total { font-size: 32px; font-weight: 900; color: #284AE1; }
     .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .payment { background: #eef3f8; color: #29415e; border: 2px solid transparent; padding: 15px 10px; }
-    .payment.selected { background: #e3f0fd; border-color: #1769c2; color: #124d87; }
+    .payment { background: #F6F3EE; color: #344054; border: 2px solid transparent; padding: 15px 10px; }
+    .payment.selected { background: #EEF3FF; border-color: #284AE1; color: #284AE1; }
     .quick-cash { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .quick-cash button { background: #e7eef7; color: #174a7c; padding: 9px 12px; }
-    .change { margin-top: 12px; padding: 13px; border-radius: 11px; background: #f4f8fc; font-size: 18px; }
+    .quick-cash button { background: #EEF3FF; color: #284AE1; padding: 9px 12px; }
+    .change { margin-top: 12px; padding: 13px; border-radius: 11px; background: #FFFCF5; font-size: 18px; }
     .change strong { float: right; }
     .sell { width: 100%; padding: 17px; font-size: 19px; margin-top: 16px; }
     .message { min-height: 24px; font-weight: 700; }
     .error { color: #b42318; }
     .success-text { color: #087443; }
-    .receipt { background: #fffdf5; border: 1px dashed #b7c2d0; border-radius: 12px; padding: 15px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .sale-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #e5ebf2; }
+    .receipt { background: #FFFCF5; border: 1px dashed #D8D0C2; border-radius: 12px; padding: 15px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .sale-row { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 11px 0; border-bottom: 1px solid #EFE9DD; }
     .badge { border-radius: 999px; padding: 4px 9px; background: #ecfdf3; color: #087443; font-size: 13px; font-weight: 750; }
     .badge.voided { background: #fff1f0; color: #b42318; }
     .hidden { display: none !important; }
-    details { margin-top: 16px; color: #607089; }
+    details { margin-top: 16px; color: #667085; }
     @media (max-width: 950px) {
       main { grid-template-columns: 1fr; }
       .steps { grid-template-columns: 1fr; }

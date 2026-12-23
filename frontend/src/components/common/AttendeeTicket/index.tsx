@@ -14,7 +14,7 @@ import {PoweredByFooter} from "../PoweredByFooter";
 import {EventDateRange} from "../EventDateRange";
 import {ReactNode} from "react";
 
-const DEFAULT_ACCENT_COLOR = '#6B46C1';
+const DEFAULT_ACCENT_COLOR = '#284AE1';
 
 interface TicketFieldProps {
     label: string;

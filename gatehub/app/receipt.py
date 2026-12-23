@@ -17,14 +17,21 @@ def ascii_text(value: str) -> str:
 
 
 def receipt_text(sale: dict[str, Any], venue_name: str = "GateHub POS", width: int = 42) -> str:
+    payment_label = {
+        "CASH": "Tien mat",
+        "TRANSFER": "Chuyen khoan",
+        "CARD": "The",
+        "COMP": "Ve moi",
+    }.get(sale["payment_method"], sale["payment_method"])
     lines = [
         venue_name.center(width),
         "HOA DON BAN VE".center(width),
+        "Cam on quy khach da den tham quan".center(width),
         "-" * width,
-        f"Ma don: {sale['id'][:8].upper()}",
+        f"Ma giao dich: {sale['id'][:8].upper()}",
         f"Thoi gian: {sale['created_at']}",
-        f"Nhan vien: {sale['operator_code']}",
-        f"Thanh toan: {sale['payment_method']}",
+        f"Thu ngan: {sale['operator_code']}",
+        f"Thanh toan: {payment_label}",
         "-" * width,
     ]
     for item in sale.get("items", []):
@@ -42,10 +49,10 @@ def receipt_text(sale: dict[str, Any], venue_name: str = "GateHub POS", width: i
     if sale.get("tendered") is not None:
         lines.append(f"Khach dua: {money(sale['tendered'], sale['currency'])}".rjust(width))
         lines.append(f"Tien thua: {money(sale.get('change_due') or 0, sale['currency'])}".rjust(width))
-    lines.extend(["-" * width, "Ve QR:"])
+    lines.extend(["=" * width, "QUET QR TAI CONG VAO:"])
     for ticket in sale.get("tickets", []):
         lines.append(f"- {ascii_text(str(ticket['title']))}: {ticket['attendee_public_id']}")
-    lines.extend(["", "Cam on quy khach".center(width), "Powered by Hi.Events".center(width), ""])
+    lines.extend(["", "Hen gap lai quy khach".center(width), "Powered by Hi.Events".center(width), ""])
     return "\n".join(lines)
 
 
