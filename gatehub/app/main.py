@@ -7,9 +7,12 @@ import urllib.request
 from typing import Any
 
 from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse
+from pathlib import Path
 from pydantic import BaseModel, Field
 
 from .core import GateHubStore, verify_webhook_signature
+from .pos import HttpHiEventsClient, PosStore
 
 DATABASE_PATH = os.getenv("GATEHUB_DATABASE_PATH", "/data/gatehub.sqlite3")
 API_KEY = os.getenv("GATEHUB_API_KEY", "")
@@ -21,7 +24,17 @@ store = GateHubStore(
     DATABASE_PATH,
     credential_pepper=os.getenv("GATEHUB_CREDENTIAL_PEPPER", ""),
 )
-app = FastAPI(title="GateHub POC", version="0.1.0")
+pos_store = PosStore(
+    DATABASE_PATH,
+    gatehub=store,
+    hi_events=HttpHiEventsClient(HI_EVENTS_API_URL, os.getenv("HI_EVENTS_API_KEY", "")),
+    local_tickets=os.getenv("POS_LOCAL_TICKETS", "false").lower() in {"1", "true", "yes"},
+    venue_name=os.getenv("POS_VENUE_NAME", "GateHub POS"),
+    currency=os.getenv("POS_CURRENCY", "VND"),
+    printer_host=os.getenv("POS_PRINTER_HOST", ""),
+    printer_port=int(os.getenv("POS_PRINTER_PORT", "9100")),
+)
+app = FastAPI(title="GateHub POS", version="0.2.0")
 
 
 class ScanRequest(BaseModel):
@@ -157,3 +170,193 @@ def sync_check_ins(
             store.mark_outbox_failed(item["id"], str(exc))
             failed += 1
     return {"sent": sent, "failed": failed, "stats": store.stats()}
+
+
+class PosOperatorRequest(BaseModel):
+    code: str = Field(min_length=1)
+    name: str = Field(min_length=1)
+    pin: str = Field(min_length=4)
+
+
+class PosLoginRequest(BaseModel):
+    code: str = Field(min_length=1)
+    pin: str = Field(min_length=1)
+
+
+class PosShiftOpenRequest(BaseModel):
+    terminal_id: str = "pos-01"
+    opening_cash: float = 0
+
+
+class PosShiftCloseRequest(BaseModel):
+    counted_cash: float
+
+
+class PosSaleItemRequest(BaseModel):
+    product_id: int
+    product_price_id: int | None = None
+    title: str
+    unit_price: float
+    quantity: int
+
+
+class PosSaleRequest(BaseModel):
+    idempotency_key: str = Field(min_length=1)
+    shift_id: str
+    terminal_id: str = "pos-01"
+    event_id: int
+    buyer_name: str | None = None
+    buyer_email: str | None = None
+    payment_method: str
+    tendered: float | None = None
+    items: list[PosSaleItemRequest]
+
+
+class PosVoidRequest(BaseModel):
+    reason: str = Field(min_length=1)
+
+
+class PosPrintRequest(BaseModel):
+    printer_host: str | None = None
+    printer_port: int | None = None
+    open_cash_drawer: bool = False
+
+
+def require_pos_operator(authorization: str | None) -> dict[str, Any]:
+    token = authorization.removeprefix("Bearer ").strip() if authorization else None
+    try:
+        return pos_store.operator_for_token(token)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.get("/pos")
+def pos_page() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "pos.html")
+
+
+@app.post("/api/v1/pos/operators")
+def create_pos_operator(
+    body: PosOperatorRequest,
+    x_gatehub_key: str | None = Header(default=None),
+) -> dict[str, Any]:
+    require_api_key(x_gatehub_key)
+    try:
+        return pos_store.create_operator(body.code, body.name, body.pin)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/pos/login")
+def pos_login(body: PosLoginRequest) -> dict[str, Any]:
+    try:
+        return pos_store.login(body.code, body.pin)
+    except PermissionError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/pos/me")
+def pos_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    return {"operator": require_pos_operator(authorization)}
+
+
+@app.post("/api/v1/pos/shifts/open")
+def pos_open_shift(
+    body: PosShiftOpenRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    operator = require_pos_operator(authorization)
+    return pos_store.open_shift(operator["code"], body.terminal_id, body.opening_cash)
+
+
+@app.post("/api/v1/pos/shifts/{shift_id}/close")
+def pos_close_shift(
+    shift_id: str,
+    body: PosShiftCloseRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    operator = require_pos_operator(authorization)
+    try:
+        return pos_store.close_shift(shift_id, operator["code"], body.counted_cash)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/pos/products")
+def pos_products(
+    event_id: int,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    require_pos_operator(authorization)
+    try:
+        return {"data": pos_store.list_products(event_id)}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/pos/sales")
+def pos_create_sale(
+    body: PosSaleRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    operator = require_pos_operator(authorization)
+    try:
+        return pos_store.create_sale(
+            operator_code=operator["code"],
+            terminal_id=body.terminal_id,
+            shift_id=body.shift_id,
+            event_id=body.event_id,
+            idempotency_key=body.idempotency_key,
+            items=[item.model_dump() for item in body.items],
+            payment_method=body.payment_method,
+            buyer_name=body.buyer_name,
+            buyer_email=body.buyer_email,
+            tendered=body.tendered,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/pos/sales")
+def pos_list_sales(
+    shift_id: str | None = None,
+    limit: int = 50,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    require_pos_operator(authorization)
+    return {"data": pos_store.list_sales(shift_id, limit)}
+
+
+@app.post("/api/v1/pos/sales/{sale_id}/void")
+def pos_void_sale(
+    sale_id: str,
+    body: PosVoidRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    operator = require_pos_operator(authorization)
+    try:
+        return pos_store.void_sale(sale_id, operator["code"], body.reason)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/pos/sales/{sale_id}/print")
+def pos_print_sale(
+    sale_id: str,
+    body: PosPrintRequest,
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    require_pos_operator(authorization)
+    try:
+        return pos_store.print_sale(
+            sale_id,
+            printer_host=body.printer_host,
+            printer_port=body.printer_port,
+            open_cash_drawer=body.open_cash_drawer,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

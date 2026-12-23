@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GateHub POS</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef2f7; color: #172033; }
+    header { background: #123c69; color: white; padding: 16px 22px; display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+    header h1 { margin: 0; font-size: 24px; }
+    main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(340px, .8fr); gap: 18px; padding: 18px; }
+    section { background: white; border-radius: 16px; padding: 18px; box-shadow: 0 8px 28px rgba(20,40,80,.08); }
+    h2 { margin-top: 0; font-size: 19px; }
+    label { display: block; font-weight: 650; margin: 12px 0 6px; }
+    input, select, button { font: inherit; }
+    input, select { width: 100%; padding: 11px 12px; border: 1px solid #c8d2e0; border-radius: 10px; }
+    button { border: 0; border-radius: 10px; padding: 11px 15px; background: #1769c2; color: white; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #e7eef7; color: #174a7c; }
+    button.danger { background: #b42318; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .products { display: grid; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)); gap: 12px; margin-top: 14px; }
+    .product { text-align: left; background: #f4f8fc; color: #172033; border: 1px solid #d5e2f0; min-height: 104px; }
+    .product strong { display: block; font-size: 17px; margin-bottom: 8px; }
+    .cart-line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e5ebf2; }
+    .qty button { padding: 5px 10px; }
+    .total { font-size: 25px; font-weight: 800; text-align: right; margin: 16px 0; }
+    .muted { color: #607089; }
+    .error { color: #b42318; white-space: pre-wrap; }
+    .success { color: #087443; }
+    pre { background: #101828; color: #eef4ff; padding: 14px; border-radius: 12px; overflow: auto; white-space: pre-wrap; }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { padding: 8px 4px; border-bottom: 1px solid #e5ebf2; text-align: left; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    @media print {
+      body * { visibility: hidden; }
+      #receipt, #receipt * { visibility: visible; }
+      #receipt { position: absolute; inset: 0; background: white; color: black; font-family: monospace; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>GateHub POS</h1><div>Bán vé tại quầy · in bill · đồng bộ GateHub</div></div>
+  <div id="operatorLabel">Chưa đăng nhập</div>
+</header>
+<main>
+  <div>
+    <section id="loginSection">
+      <h2>Đăng nhập nhân viên</h2>
+      <div class="row">
+        <div><label>Mã nhân viên</label><input id="operatorCode" autocomplete="username"></div>
+        <div><label>PIN</label><input id="operatorPin" type="password" inputmode="numeric" autocomplete="current-password"></div>
+      </div>
+      <div class="actions"><button id="loginButton">Đăng nhập</button></div>
+      <p class="muted">Quản trị viên tạo nhân viên bằng API GateHub kèm <code>X-GateHub-Key</code>.</p>
+    </section>
+
+    <section id="shiftSection" class="hidden">
+      <h2>Ca bán vé</h2>
+      <div class="row">
+        <div><label>Mã quầy</label><input id="terminalId" value="pos-01"></div>
+        <div><label>Tiền đầu ca</label><input id="openingCash" type="number" min="0" value="0"></div>
+      </div>
+      <div class="actions">
+        <button id="openShiftButton">Mở ca</button>
+        <button id="closeShiftButton" class="secondary">Đóng ca</button>
+      </div>
+      <pre id="shiftSummary">Chưa mở ca</pre>
+    </section>
+
+    <section id="saleSection" class="hidden" style="margin-top:18px">
+      <h2>Chọn vé</h2>
+      <div class="row">
+        <div><label>Event ID trong Hi.Events</label><input id="eventId" type="number" min="1"></div>
+        <div><label>&nbsp;</label><button id="loadProductsButton" class="secondary" style="width:100%">Tải loại vé</button></div>
+      </div>
+      <div id="products" class="products"></div>
+      <details style="margin-top:16px">
+        <summary>Thêm vé thủ công khi chạy local/demo</summary>
+        <div class="row">
+          <div><label>Product ID</label><input id="manualProductId" type="number" value="1"></div>
+          <div><label>Giá vé</label><input id="manualPrice" type="number" min="0" value="100000"></div>
+        </div>
+        <label>Tên vé</label><input id="manualTitle" value="Vé vào cổng">
+        <div class="actions"><button id="manualAddButton" class="secondary">Thêm vào giỏ</button></div>
+      </details>
+    </section>
+  </div>
+
+  <div>
+    <section id="cartSection" class="hidden">
+      <h2>Giỏ vé</h2>
+      <div id="cart"></div>
+      <div class="total" id="total">0 VND</div>
+      <label>Tên khách (không bắt buộc)</label><input id="buyerName">
+      <label>Email khách (không bắt buộc)</label><input id="buyerEmail" type="email">
+      <label>Thanh toán</label>
+      <select id="paymentMethod">
+        <option value="CASH">Tiền mặt</option>
+        <option value="TRANSFER">Chuyển khoản</option>
+        <option value="CARD">Thẻ</option>
+        <option value="COMP">Miễn phí / comp</option>
+      </select>
+      <label>Tiền khách đưa</label><input id="tendered" type="number" min="0">
+      <div class="actions">
+        <button id="sellButton">Thu tiền và xuất vé</button>
+        <button id="clearButton" class="secondary">Xóa giỏ</button>
+      </div>
+      <p id="message"></p>
+      <h2>Bill</h2>
+      <pre id="receipt">Chưa có giao dịch</pre>
+      <div class="actions">
+        <button id="printBrowserButton" class="secondary">In bằng trình duyệt</button>
+        <button id="printEscposButton" class="secondary">In ESC/POS</button>
+      </div>
+    </section>
+
+    <section id="recentSection" class="hidden" style="margin-top:18px">
+      <h2>Giao dịch trong ca</h2>
+      <div class="actions"><button id="refreshSalesButton" class="secondary">Làm mới</button></div>
+      <div id="sales"></div>
+    </section>
+  </div>
+</main>
+<script>
+const state = { token: sessionStorage.getItem('posToken') || '', operator: null, shift: null, cart: new Map(), lastSale: null };
+const $ = id => document.getElementById(id);
+const money = value => new Intl.NumberFormat('vi-VN').format(value || 0) + ' VND';
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...(options.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+  return data;
+}
+function showMessage(text, ok = false) {
+  $('message').textContent = text;
+  $('message').className = ok ? 'success' : 'error';
+}
+function setLoggedIn(operator) {
+  state.operator = operator;
+  $('operatorLabel').textContent = `${operator.name} (${operator.code})`;
+  $('loginSection').classList.add('hidden');
+  $('shiftSection').classList.remove('hidden');
+  $('saleSection').classList.remove('hidden');
+  $('cartSection').classList.remove('hidden');
+  $('recentSection').classList.remove('hidden');
+}
+function renderCart() {
+  const lines = [...state.cart.values()];
+  $('cart').innerHTML = lines.length ? lines.map(item => `
+    <div class="cart-line">
+      <div><strong>${item.title}</strong><div class="muted">${money(item.unit_price)}</div></div>
+      <div class="qty"><button data-dec="${item.key}">-</button> ${item.quantity} <button data-inc="${item.key}">+</button></div>
+      <strong>${money(item.quantity * item.unit_price)}</strong>
+    </div>`).join('') : '<p class="muted">Giỏ đang trống</p>';
+  $('total').textContent = money(lines.reduce((sum, item) => sum + item.quantity * item.unit_price, 0));
+  document.querySelectorAll('[data-inc]').forEach(button => button.onclick = () => { state.cart.get(button.dataset.inc).quantity++; renderCart(); });
+  document.querySelectorAll('[data-dec]').forEach(button => button.onclick = () => {
+    const item = state.cart.get(button.dataset.dec);
+    item.quantity--;
+    if (item.quantity <= 0) state.cart.delete(item.key);
+    renderCart();
+  });
+}
+function addToCart(product) {
+  const key = `${product.product_id}:${product.product_price_id || ''}`;
+  const existing = state.cart.get(key);
+  if (existing) existing.quantity++;
+  else state.cart.set(key, { ...product, key, quantity: 1 });
+  renderCart();
+}
+async function refreshSales() {
+  if (!state.shift) return;
+  const data = await api(`/api/v1/pos/sales?shift_id=${encodeURIComponent(state.shift.id)}`);
+  $('sales').innerHTML = data.data.length ? `<table><thead><tr><th>Mã</th><th>Tổng</th><th>Trạng thái</th><th></th></tr></thead><tbody>${
+    data.data.map(sale => `<tr><td>${sale.id.slice(0,8).toUpperCase()}</td><td>${money(sale.total)}</td><td>${sale.status}</td><td>${sale.status === 'COMPLETED' ? `<button class="danger" data-void="${sale.id}">Hủy</button>` : ''}</td></tr>`).join('')
+  }</tbody></table>` : '<p class="muted">Chưa có giao dịch</p>';
+  document.querySelectorAll('[data-void]').forEach(button => button.onclick = async () => {
+    const reason = prompt('Lý do hủy giao dịch');
+    if (!reason) return;
+    try {
+      await api(`/api/v1/pos/sales/${button.dataset.void}/void`, { method: 'POST', body: JSON.stringify({ reason }) });
+      await refreshSales();
+      showMessage('Đã hủy giao dịch', true);
+    } catch (error) { showMessage(error.message); }
+  });
+}
+$('loginButton').onclick = async () => {
+  try {
+    const data = await api('/api/v1/pos/login', { method: 'POST', body: JSON.stringify({ code: $('operatorCode').value, pin: $('operatorPin').value }) });
+    state.token = data.token;
+    sessionStorage.setItem('posToken', data.token);
+    setLoggedIn(data.operator);
+  } catch (error) { alert(error.message); }
+};
+$('openShiftButton').onclick = async () => {
+  try {
+    state.shift = await api('/api/v1/pos/shifts/open', { method: 'POST', body: JSON.stringify({ terminal_id: $('terminalId').value, opening_cash: Number($('openingCash').value || 0) }) });
+    $('shiftSummary').textContent = JSON.stringify(state.shift, null, 2);
+    await refreshSales();
+  } catch (error) { alert(error.message); }
+};
+$('closeShiftButton').onclick = async () => {
+  if (!state.shift) return alert('Chưa mở ca');
+  const counted = prompt('Tiền mặt đếm được cuối ca');
+  if (counted === null) return;
+  try {
+    state.shift = await api(`/api/v1/pos/shifts/${state.shift.id}/close`, { method: 'POST', body: JSON.stringify({ counted_cash: Number(counted || 0) }) });
+    $('shiftSummary').textContent = JSON.stringify(state.shift, null, 2);
+  } catch (error) { alert(error.message); }
+};
+$('loadProductsButton').onclick = async () => {
+  try {
+    const eventId = Number($('eventId').value);
+    const data = await api(`/api/v1/pos/products?event_id=${eventId}`);
+    $('products').innerHTML = '';
+    data.data.forEach(product => {
+      const button = document.createElement('button');
+      button.className = 'product';
+      button.innerHTML = `<strong></strong><span>${money(product.unit_price)}</span>`;
+      button.querySelector('strong').textContent = product.title;
+      button.onclick = () => addToCart(product);
+      $('products').appendChild(button);
+    });
+    if (!data.data.length) $('products').innerHTML = '<p class="muted">Không có vé khả dụng hoặc POS đang ở chế độ local</p>';
+  } catch (error) { alert(error.message); }
+};
+$('manualAddButton').onclick = () => addToCart({
+  product_id: Number($('manualProductId').value),
+  product_price_id: null,
+  title: $('manualTitle').value,
+  unit_price: Number($('manualPrice').value || 0)
+});
+$('clearButton').onclick = () => { state.cart.clear(); renderCart(); };
+$('sellButton').onclick = async () => {
+  if (!state.shift) return showMessage('Hãy mở ca trước');
+  if (!state.cart.size) return showMessage('Giỏ đang trống');
+  $('sellButton').disabled = true;
+  try {
+    const sale = await api('/api/v1/pos/sales', {
+      method: 'POST',
+      body: JSON.stringify({
+        idempotency_key: crypto.randomUUID(),
+        shift_id: state.shift.id,
+        terminal_id: $('terminalId').value,
+        event_id: Number($('eventId').value || 1),
+        buyer_name: $('buyerName').value || null,
+        buyer_email: $('buyerEmail').value || null,
+        payment_method: $('paymentMethod').value,
+        tendered: $('tendered').value ? Number($('tendered').value) : null,
+        items: [...state.cart.values()]
+      })
+    });
+    state.lastSale = sale;
+    $('receipt').textContent = sale.receipt_text;
+    state.cart.clear();
+    renderCart();
+    await refreshSales();
+    showMessage(`Đã xuất ${sale.tickets.length} vé`, true);
+  } catch (error) { showMessage(error.message); }
+  finally { $('sellButton').disabled = false; }
+};
+$('printBrowserButton').onclick = () => window.print();
+$('printEscposButton').onclick = async () => {
+  if (!state.lastSale) return alert('Chưa có giao dịch để in');
+  try {
+    const result = await api(`/api/v1/pos/sales/${state.lastSale.id}/print`, { method: 'POST', body: JSON.stringify({ open_cash_drawer: true }) });
+    alert(result.message || `In bill: ${result.status}${result.error ? ' - ' + result.error : ''}`);
+  } catch (error) { alert(error.message); }
+};
+$('refreshSalesButton').onclick = refreshSales;
+renderCart();
+if (state.token) {
+  api('/api/v1/pos/me').then(data => setLoggedIn(data.operator)).catch(() => sessionStorage.removeItem('posToken'));
+}
+</script>
+</body>
+</html>

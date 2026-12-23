@@ -399,6 +399,14 @@ class GateHubStore:
             (str(uuid.uuid4()), attendee_public_id, json.dumps(payload), now, now),
         )
 
+    def credential_redeemed_at(self, attendee_public_id: str) -> str | None:
+        with self._lock:
+            row = self._connection.execute(
+                "SELECT redeemed_at FROM credentials WHERE attendee_public_id = ?",
+                (attendee_public_id,),
+            ).fetchone()
+        return row[0] if row else None
+
     def list_passages(self, limit: int = 100) -> list[dict[str, Any]]:
         limit = max(1, min(limit, 500))
         with self._lock:

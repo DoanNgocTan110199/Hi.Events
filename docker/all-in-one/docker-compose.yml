@@ -106,6 +106,12 @@ services:
       - HI_EVENTS_WEBHOOK_SECRET=${HI_EVENTS_WEBHOOK_SECRET:-}
       - HI_EVENTS_API_URL=${HI_EVENTS_API_URL:-http://all-in-one/api}
       - HI_EVENTS_CHECK_IN_LIST_SHORT_ID=${HI_EVENTS_CHECK_IN_LIST_SHORT_ID:-}
+      - HI_EVENTS_API_KEY=${HI_EVENTS_API_KEY:-}
+      - POS_LOCAL_TICKETS=${POS_LOCAL_TICKETS:-false}
+      - POS_VENUE_NAME=${POS_VENUE_NAME:-GateHub POS}
+      - POS_CURRENCY=${POS_CURRENCY:-VND}
+      - POS_PRINTER_HOST=${POS_PRINTER_HOST:-}
+      - POS_PRINTER_PORT=${POS_PRINTER_PORT:-9100}
     volumes:
       - gatehubdata:/data
     depends_on:

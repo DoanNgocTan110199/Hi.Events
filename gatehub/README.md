@@ -143,3 +143,68 @@ python -m unittest discover -s tests -v
 - `GATEHUB_API_KEY` chỉ cấp cho Gate Agent/máy quản trị trong LAN.
 - HTTP LAN chỉ phù hợp POC trong mạng tin cậy. Triển khai thật nên dùng HTTPS hoặc mạng riêng có kiểm soát truy cập.
 - `snapshot_ref` hiện chỉ là tham chiếu file/URL do Gate Agent cung cấp; chính sách lưu trữ, thời hạn giữ ảnh và quyền xem ảnh cần chốt trước khi nối camera thật.
+
+## Box office / POS tự viết
+
+POS là module độc lập trong GateHub, không dùng code Box office trong `ee/`. Giao diện bán vé ở:
+
+```text
+http://localhost:8092/pos
+```
+
+POS hỗ trợ nhân viên đăng nhập bằng mã + PIN, mở/đóng ca, tiền đầu ca, giỏ vé, tiền mặt/chuyển khoản/thẻ/comp, tiền khách đưa và tiền thừa, hủy giao dịch có lý do, đối soát tiền mặt cuối ca. Vé bán tại POS được tạo trong Hi.Events qua API, đồng thời credential được nạp ngay vào GateHub để soát tại cổng. Giao dịch dùng `idempotency_key` để bấm lại không tạo vé trùng; nếu tạo vé dở dang, giao dịch ở trạng thái `PARTIAL` và gọi lại cùng khóa sẽ tạo tiếp phần còn thiếu.
+
+Tạo API key có quyền ghi trong Hi.Events tại **Settings → API keys**, rồi cấu hình:
+
+```env
+HI_EVENTS_API_URL=http://all-in-one/api
+HI_EVENTS_API_KEY=<api-key-cua-hi-events>
+POS_LOCAL_TICKETS=false
+POS_VENUE_NAME=<ten-dia-diem>
+POS_CURRENCY=VND
+POS_PRINTER_HOST=
+POS_PRINTER_PORT=9100
+```
+
+Tạo nhân viên POS bằng khóa quản trị GateHub:
+
+```bash
+curl -X POST http://localhost:8092/api/v1/pos/operators \
+  -H "Content-Type: application/json" \
+  -H "X-GateHub-Key: <GATEHUB_API_KEY>" \
+  -d '{"code":"nv01","name":"Nhân viên 1","pin":"1234"}'
+```
+
+Đổi PIN mẫu trước khi dùng thật. `POS_LOCAL_TICKETS=true` chỉ dành cho demo/test không nối Hi.Events; vé local không xuất hiện trong báo cáo Hi.Events.
+
+### In bill
+
+- In bằng trình duyệt từ màn hình POS.
+- In ESC/POS qua máy in mạng TCP, thường cổng `9100`, bằng cách đặt `POS_PRINTER_HOST` thành IP thật của máy in.
+- Bill gồm chi tiết vé, tổng tiền, tiền khách đưa/thừa, QR từng vé, lệnh cắt giấy và tùy chọn mở ngăn kéo tiền.
+- Chưa có máy in thì lệnh in được ghi `QUEUED`, nhân viên vẫn in bằng trình duyệt được.
+
+Máy in USB/serial cần Gate Agent chạy trên máy quầy để chuyển tiếp; bản hiện tại hỗ trợ trực tiếp máy in mạng và in trình duyệt.
+
+## SSO lõi
+
+Không dùng Enterprise SSO. Bản lõi Hi.Events đã hỗ trợ Google, Microsoft hoặc một OIDC provider toàn hệ thống qua các biến trong `docker/all-in-one/.env.example`:
+
+```env
+SSO_GOOGLE_CLIENT_ID=
+SSO_GOOGLE_CLIENT_SECRET=
+SSO_MICROSOFT_CLIENT_ID=
+SSO_MICROSOFT_CLIENT_SECRET=
+SSO_OIDC_ISSUER=
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+SSO_OIDC_NAME=
+SSO_OIDC_TRUST_EMAIL=false
+SSO_PASSWORD_LOGIN_DISABLED=false
+```
+
+Redirect URI đăng ký với nhà cung cấp là `<APP_FRONTEND_URL>/sso/callback`. Chỉ bật `SSO_PASSWORD_LOGIN_DISABLED=true` sau khi đã test SSO và còn đường quản trị dự phòng. `SSO_ALLOW_PRIVATE_ISSUERS=true` chỉ dùng cho IdP nội bộ tin cậy, ví dụ Keycloak trong LAN.
+
+## Reserved seating
+
+Không triển khai trong giai đoạn này. POS bán vé vào cổng theo loại vé/số lượng; chỉ thiết kế sơ đồ ghế khi có khách yêu cầu ghế đánh số.
